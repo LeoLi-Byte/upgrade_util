@@ -8,7 +8,7 @@ void main() {
 
   const MethodChannel channel = MethodChannel('upgrade_util');
 
-  /// 记录所有经过通道的调用。
+  /// Records every call sent through the channel.
   final List<MethodCall> log = <MethodCall>[];
 
   setUp(() {
@@ -30,7 +30,7 @@ void main() {
 
     expect(find.text('详情页'), findsOneWidget);
     expect(find.text('写评论'), findsOneWidget);
-    // 评论列表页仅 iOS 展示，测试宿主平台非 iOS。
+    // The review list is shown only on iOS, and the test host is not iOS.
     expect(find.text('评论列表页'), findsNothing);
   });
 

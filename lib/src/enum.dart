@@ -1,23 +1,24 @@
-/// @Describe: 枚举
+/// @Describe: Enumeration
 ///
 /// @Author: LiWeNHuI
 /// @Date: 2026/10/12
 
 library;
 
-/// 跳转至应用商店的页面类型
+/// The type of app store page to open.
 enum UpgradeOpenType {
-  /// 应用详情页
+  /// The app detail page.
   detail,
 
-  /// 评论列表页
+  /// The review list page.
   ///
-  /// 仅 iOS 支持，打开 App Store 评论列表页
+  /// iOS only. Opens the App Store review list.
   reviews,
 
-  /// 写评论页
+  /// The page for writing a review.
   ///
-  /// iOS 打开 App Store 撰写评论页；
-  /// Android 目前部分商店支持评论深链（OPPO、vivo、荣耀），其他落地至详情页
+  /// On iOS, opens the App Store page for writing a review. On Android, some
+  /// markets support review deep links (OPPO, vivo, and Honor); others fall
+  /// back to the app detail page.
   review,
 }

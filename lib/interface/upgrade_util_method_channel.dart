@@ -18,10 +18,11 @@ class MethodChannelUpgradeUtil extends UpgradeUtilPlatform {
     };
   }
 
-  /// Android 端：调用原生方法打开对应的应用市场页面
+  /// Android: invokes the native method for the selected market page.
   ///
-  /// [UpgradeOpenType.detail] 与 [UpgradeOpenType.review] 分别映射为原生方法
-  /// `launchDetail` 与 `launchReview`；[UpgradeOpenType.reviews] 仅 iOS 支持
+  /// [UpgradeOpenType.detail] and [UpgradeOpenType.review] map to the native
+  /// methods `launchDetail` and `launchReview`, respectively.
+  /// [UpgradeOpenType.reviews] is supported only on iOS.
   Future<bool> _launchOnAndroid({required UpgradeOpenType type, String? packageName}) {
     final String method = switch (type) {
       .detail => 'launchDetail',
@@ -34,9 +35,10 @@ class MethodChannelUpgradeUtil extends UpgradeUtilPlatform {
     return _invoke(method, <String, String?>{'packageName': packageName});
   }
 
-  /// iOS 端：根据 [type] 拼接 App Store 链接，并通过原生通道打开
+  /// iOS: builds the App Store URL for [type] and opens it through the native channel.
   ///
-  /// [id] 为 App 的 Apple ID，可在 App Store Connect 的「App 信息」中查看，iOS 端必传
+  /// [id] is the app's Apple ID, which is available under **App Information**
+  /// in App Store Connect. It is required on iOS.
   Future<bool> _launchAppStore({required UpgradeOpenType type, String? id}) {
     if (id == null || id.isEmpty) throw ArgumentError.value(id, 'id', 'The Apple ID is required on iOS.');
 
@@ -48,7 +50,9 @@ class MethodChannelUpgradeUtil extends UpgradeUtilPlatform {
     return _invoke('launch', <String, String>{'url': 'itms-apps://$url'});
   }
 
-  /// 通过通道调用原生 [method]；原生侧未返回结果时视为打开失败
+  /// Invokes the native [method] through the channel.
+  ///
+  /// A null response from the native side is treated as `false`.
   Future<bool> _invoke(String method, Map<String, Object?> arguments) {
     return methodChannel.invokeMethod<bool>(method, arguments).then((bool? result) => result ?? false);
   }

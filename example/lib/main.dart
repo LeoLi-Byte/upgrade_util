@@ -15,14 +15,14 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
-  /// 示例目标应用「微信」在各商店的标识。
+  /// Store identifiers for the example target app, WeChat.
   static const String _appleID = '414478124';
   static const String _packageName = 'com.tencent.mm';
 
-  /// 最近一次跳转的结果提示。
+  /// The result of the most recent launch request.
   String _message = '以微信为例，点击下方按钮跳转应用商店';
 
-  /// 跳转至应用商店，并展示原生侧返回的打开结果。
+  /// Opens the app store and displays the result from the native side.
   Future<void> _launch(UpgradeOpenType type) async {
     final String label = switch (type) {
       .detail => '详情页',
@@ -45,7 +45,7 @@ class _MyAppState extends State<MyApp> {
       children: <Widget>[
         Text(_message, textAlign: .center),
         ElevatedButton(onPressed: () => _launch(.detail), child: const Text('详情页')),
-        // 评论列表页仅 iOS 支持。
+        // The review list page is supported only on iOS.
         if (Platform.isIOS) ElevatedButton(onPressed: () => _launch(.reviews), child: const Text('评论列表页')),
         ElevatedButton(onPressed: () => _launch(.review), child: const Text('写评论')),
       ],

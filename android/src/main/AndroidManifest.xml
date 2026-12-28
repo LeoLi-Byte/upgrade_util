@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Android 11+ 包可见性声明，用于检测各厂商应用市场是否安装 -->
+    <!-- Android 11+ package visibility declarations for detecting installed vendor markets. -->
     <queries>
         <package android:name="com.huawei.appmarket" />
         <package android:name="com.xiaomi.market" />
@@ -10,7 +10,7 @@
         <package android:name="com.hihonor.appmarket" />
         <package android:name="com.sec.android.app.samsungapps" />
         <package android:name="com.meizu.mstore" />
-        <!-- 未收录市场使用通用 market:// 链接时，需要获得其 Intent 可见性 -->
+        <!-- Required for intent visibility when unlisted markets handle generic market:// links. -->
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="market" />

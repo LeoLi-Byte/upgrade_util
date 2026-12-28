@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:upgrade_util/upgrade_util.dart';
 
-/// 记录 [launch] 调用参数的伪实现。
+/// Fake implementation that records the arguments passed to [launch].
 class _FakeUpgradeUtilPlatform extends UpgradeUtilPlatform {
   int callCount = 0;
   UpgradeOpenType? type;
@@ -18,7 +18,7 @@ class _FakeUpgradeUtilPlatform extends UpgradeUtilPlatform {
   }
 }
 
-/// 未重写 [launch] 的实现，用于验证基类的默认行为。
+/// Implementation that does not override [launch], used to verify the base behavior.
 class _UnimplementedUpgradeUtilPlatform extends UpgradeUtilPlatform {}
 
 void main() {

@@ -1,11 +1,12 @@
 part of 'upgrade_util.dart';
 
-/// upgrade_util 的平台接口
+/// The platform interface for upgrade_util.
 ///
-/// 平台侧实现应继承（而非实现）本类，以便在不破坏现有实现的前提下新增方法
-/// 注册实现时请赋值给 [UpgradeUtilPlatform.instance]
+/// Platform implementations should extend (rather than implement) this class
+/// so that new methods can be added without breaking existing implementations.
+/// When registering an implementation, assign it to [UpgradeUtilPlatform.instance].
 abstract class UpgradeUtilPlatform extends PlatformInterface {
-  /// Constructs a UpgradeUtilPlatform.
+  /// Constructs an [UpgradeUtilPlatform].
   UpgradeUtilPlatform() : super(token: _token);
 
   static final Object _token = Object();
@@ -26,17 +27,24 @@ abstract class UpgradeUtilPlatform extends PlatformInterface {
   }
 
   /// {@template upgrade.util.launch}
-  /// 跳转至应用商店
+  /// Opens an app store page.
   ///
-  /// [type] 目标页面类型，参见 [UpgradeOpenType]
+  /// [type] is the target page type; see [UpgradeOpenType].
   ///
-  /// [packageName] 目标应用包名，可不传；不传时 Android 默认使用本应用包名；iOS 不使用该参数
+  /// [packageName] is the target app's package name and is optional. On
+  /// Android, it defaults to the current app's package name. iOS ignores it.
   ///
-  /// [appleID] App 的 Apple ID，iOS 必传，Android 不使用该参数
-  /// 获取方式：App Store Connect（https://appstoreconnect.apple.com）→ 我的 App → 选择对应 App → 「App 信息」中的「Apple ID」；
-  /// 也可从 App Store 链接 `https://apps.apple.com/app/id<AppleID>` 中 `id` 后的数字部分获取
+  /// [appleID] is the app's Apple ID. It is required on iOS and ignored on
+  /// Android. To find it, open App Store Connect
+  /// (https://appstoreconnect.apple.com), select your app from **My Apps**,
+  /// and look for **Apple ID** in **App Information**. You can also use the
+  /// numeric segment after `id` in an App Store URL such as
+  /// `https://apps.apple.com/app/id<AppleID>`.
   ///
-  /// 返回是否成功发起跳转；iOS 端由系统回调给出，Android 端以能否唤起目标页面为准（不含用户后续操作）
+  /// Returns `true` if the launch request was initiated successfully. On iOS,
+  /// this value comes from the system completion handler. On Android, it
+  /// indicates whether the target page could be opened. It does not reflect
+  /// any actions the user takes after opening the store.
   /// {@endtemplate}
   Future<bool> launch({required UpgradeOpenType type, String? packageName, String? appleID}) {
     throw UnimplementedError('launch() has not been implemented.');

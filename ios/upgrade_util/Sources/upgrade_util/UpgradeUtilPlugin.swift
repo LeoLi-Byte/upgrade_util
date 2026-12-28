@@ -17,9 +17,9 @@ public class UpgradeUtilPlugin: NSObject, FlutterPlugin {
     }
   }
 
-  /// 打开链接
+  /// Opens a URL.
   ///
-  /// 唤起前先以 `canOpenURL` 探测链接是否可被处理，不可处理时直接返回 false。
+  /// Checks `canOpenURL` before attempting to open the URL and returns `false` if no app can handle it.
   private func launch(_ args: [String: Any]?, result: @escaping FlutterResult) {
     guard let urlString = args?["url"] as? String, let url = URL(string: urlString) else {
       result(

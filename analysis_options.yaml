@@ -40,7 +40,7 @@ analyzer:
 include:
   - package:flutter_lints/flutter.yaml
 
-# 限定项目页面宽度
+# Set the project formatter page width.
 formatter:
   page_width: 120
 
@@ -71,7 +71,7 @@ linter:
     - avoid_multiple_declarations_per_line
     # - avoid_positional_boolean_parameters # would have been nice to enable this but by now there's too many places that break it
     - avoid_private_typedef_functions
-    # - avoid_redundant_argument_values # 需要补全所需的参数配置，预防后期的变更不可知
+    # - avoid_redundant_argument_values # Keep argument values explicit so future default changes do not pass unnoticed.
     - avoid_returning_this
     - avoid_setters_without_getters
     - avoid_slow_async_io

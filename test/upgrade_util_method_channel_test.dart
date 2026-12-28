@@ -9,10 +9,10 @@ void main() {
   final MethodChannelUpgradeUtil platform = MethodChannelUpgradeUtil();
   const MethodChannel channel = MethodChannel('upgrade_util');
 
-  /// 以微信的 Apple ID 为例。
+  /// WeChat's Apple ID, used as an example.
   const String appleID = '414478124';
 
-  /// 记录所有经过通道的调用。
+  /// Records every call sent through the channel.
   final List<MethodCall> log = <MethodCall>[];
 
   setUp(() {
@@ -121,7 +121,7 @@ void main() {
 
       expect(log, hasLength(1));
       expect(log.single.method, 'launchDetail');
-      // packageName 缺省为 null，由原生端使用本应用包名。
+      // packageName defaults to null, so the native side uses the host app's package name.
       expect(log.single.arguments, <String, String?>{'packageName': null});
     });
 
@@ -139,7 +139,7 @@ void main() {
       expect(result, isTrue);
       expect(log, hasLength(1));
       expect(log.single.method, 'launchReview');
-      // packageName 缺省为 null，由原生端使用本应用包名。
+      // packageName defaults to null, so the native side uses the host app's package name.
       expect(log.single.arguments, <String, String?>{'packageName': null});
     });
 

@@ -13,24 +13,25 @@ import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.MethodChannel.MethodCallHandler
 import io.flutter.plugin.common.MethodChannel.Result
 
-/** upgrade_util 的 Android 端实现：跳转应用商店详情页与写评论页。 */
+/** Android implementation of upgrade_util for opening market detail and review-writing pages. */
 class UpgradeUtilPlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
-    /** 与 Flutter 通信的通道，随引擎 attach/detach 注册与注销。 */
+    /** Method channel used for Flutter communication; registered when the engine attaches and unregistered when it detaches. */
     private lateinit var channel: MethodChannel
 
     private lateinit var context: Context
 
-    /** 前台 Activity，唤起 [AppMarkets.startForResultPackages] 中的市场时必需；无前台界面时为 null。 */
+    /** Foreground activity used to launch markets in [AppMarkets.startForResultPackages]; `null` when no activity is attached. */
     private var activity: Activity? = null
 
     /**
-     * 本机已安装的厂商应用市场中优先级最高的包名，均未安装时为 null。
+     * The highest-priority installed vendor market package, or null when none is installed.
      *
-     * 首次访问时依据 [AppMarkets] 检测一次并缓存，
-     * [launchDetail] 与 [launchReview] 共用该结果，不重复检测。
+     * Detection runs once on first access based on [AppMarkets], and the result
+     * is cached for both [launchDetail] and [launchReview].
      *
-     * 有意保持惰性：应用安装列表属个人信息，检测推迟到用户主动触发
-     * 跳转时（此时必然已同意隐私政策），避免上架合规风险。
+     * Initialization is intentionally lazy so installed packages are not queried
+     * until the user initiates a launch. This avoids unnecessary access to
+     * installed-app information.
      */
     private val installedMarketPackage: String? by lazy {
         AppMarkets.findFirstInstalledPackage(context)
@@ -51,20 +52,22 @@ class UpgradeUtilPlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
     }
 
     /**
-     * 跳转至应用商店详情页
+     * Opens the app market detail page.
      *
-     * 优先使用检测到的市场的品牌协议并显式指定包名唤起；
-     * 未检测到市场或市场无品牌协议时，使用 `market://` 通用协议。
+     * Prefers the detected market's vendor-specific URI with an explicit package.
+     * Falls back to the generic `market://` URI when no market is detected or
+     * the market has no vendor-specific URI.
      */
     private fun launchDetail(call: MethodCall, result: Result) {
         result.success(openDetail(installedMarketPackage, getTargetPackage(call)))
     }
 
     /**
-     * 跳转至应用商店写评论
+     * Opens the app market's review-writing page.
      *
-     * 优先使用检测到的市场的评论深链并显式指定包名唤起；
-     * 市场无评论深链或深链打开失败时，回退至应用详情页。
+     * Prefers the detected market's review deep link with an explicit package.
+     * Falls back to the app detail page when no review deep link exists or
+     * opening it fails.
      */
     private fun launchReview(call: MethodCall, result: Result) {
         val marketPackage = installedMarketPackage
@@ -74,28 +77,29 @@ class UpgradeUtilPlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
         result.success(opened || openDetail(marketPackage, targetPackage))
     }
 
-    /** 打开 [marketPackage] 中 [targetPackage] 的详情页。 */
+    /** Opens the detail page for [targetPackage] in [marketPackage]. */
     private fun openDetail(marketPackage: String?, targetPackage: String): Boolean {
         return openUri(AppMarkets.buildDetailLink(context, marketPackage, targetPackage), marketPackage)
     }
 
-    /** 本次跳转的目标应用包名，缺省为本应用。 */
+    /** Target app package for this launch; defaults to the host app. */
     private fun getTargetPackage(call: MethodCall): String {
         return call.argument<String>("packageName") ?: context.packageName
     }
 
     /**
-     * 打开指定链接
+     * Opens the specified URI.
      *
-     * 唤起前先以 [canLaunch] 探测链接是否可被处理，不可处理时直接返回 false。
+     * Checks [canLaunch] before starting the intent and returns `false` if no
+     * activity can handle it.
      *
-     * [AppMarkets.startForResultPackages] 中的市场（OPPO 系）对隐式唤起有限制，
-     * 需借助前台 Activity 以 `startActivityForResult` 打开，否则静默失败；
-     * 无前台 Activity 时退化为普通唤起。
+     * OPPO markets in [AppMarkets.startForResultPackages] do not reliably support
+     * implicit launches. When a foreground activity is available, this method uses
+     * `startActivityForResult`; otherwise, it uses a standard activity launch.
      *
-     * @param uri 目标链接。
-     * @param marketPackage 显式指定的厂商市场包名，null 时由系统分发。
-     * @return 是否成功发起跳转，不含用户在市场内的后续操作。
+     * @param uri The URI to open.
+     * @param marketPackage The optional package name of the target market. If `null`, the system chooses the handler.
+     * @return `true` if the launch request was started successfully; `false` otherwise. This does not report subsequent user actions in the market.
      */
     private fun openUri(uri: String, marketPackage: String?): Boolean {
         return try {
@@ -117,11 +121,13 @@ class UpgradeUtilPlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
     }
 
     /**
-     * 判断 [intent] 是否存在可处理的组件。
+     * Returns whether [intent] has a component that can handle it.
      *
-     * 包可见性（Android 11+）：显式包名的目标市场已在 manifest 的 `<queries>` 中声明；
-     * 未指定包名的 `market://` 协议依赖 `<queries>` 中的 intent 声明获得可见性。
-     * 模拟器无市场时系统兜底为 [FALLBACK_COMPONENT]，视为不可跳转。
+     * On Android 11 and later, explicitly targeted market packages are visible
+     * through the manifest's `<queries>` declarations. Generic `market://`
+     * intents without an explicit package rely on the intent declaration in
+     * `<queries>`. On emulators without an app market, `resolveActivity` may
+     * return [FALLBACK_COMPONENT], which is treated as a failed launch.
      */
     private fun canLaunch(intent: Intent): Boolean {
         val componentName = intent.resolveActivity(context.packageManager) ?: return false
@@ -149,10 +155,10 @@ class UpgradeUtilPlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
     }
 
     companion object {
-        /** 以 [Activity.startActivityForResult] 唤起应用市场时的请求码。 */
+        /** Request code used when launching a market with [Activity.startActivityForResult]. */
         private const val REQUEST_CODE_MARKET = 100
 
-        /** 模拟器无应用市场时系统用于兜底的组件，`resolveActivity` 命中它视为不可跳转。 */
+        /** System fallback component used on emulators without an app market; resolving to it means the URI cannot be launched. */
         private const val FALLBACK_COMPONENT = "{com.android.fallback/com.android.fallback.Fallback}"
     }
 }

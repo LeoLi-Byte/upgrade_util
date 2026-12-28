@@ -2,20 +2,15 @@ import Flutter
 import UIKit
 import XCTest
 
-// If your plugin has been explicitly set to "type: .dynamic" in the Package.swift,
-// you will need to add your plugin as a dependency of RunnerTests within Xcode.
-
 @testable import upgrade_util
 
-// 单元测试覆盖 UpgradeUtilPlugin 的方法分发与 launch 参数校验。
-//
-// See https://developer.apple.com/documentation/xctest for more information about using XCTest.
+// Unit tests cover UpgradeUtilPlugin method dispatch and launch argument validation.
 
 class RunnerTests: XCTestCase {
 
-  // MARK: - 方法分发
+  // MARK: - Method dispatch
 
-  /// 未实现的方法应返回 FlutterMethodNotImplemented。
+  /// Unknown methods should return FlutterMethodNotImplemented.
   func testHandle_unknownMethod_returnsNotImplemented() {
     let plugin = UpgradeUtilPlugin()
     let call = FlutterMethodCall(methodName: "unknown", arguments: nil)
@@ -28,32 +23,32 @@ class RunnerTests: XCTestCase {
     waitForExpectations(timeout: 1)
   }
 
-  // MARK: - launch 参数校验
+  // MARK: - Launch argument validation
 
-  /// 未传任何参数时应返回 INVALID_ARGUMENT。
+  /// Missing arguments should return INVALID_ARGUMENT.
   func testLaunch_withoutArguments_returnsInvalidArgument() {
     expectLaunchInvalidArgument(arguments: nil)
   }
 
-  /// 参数中缺少 url 键时应返回 INVALID_ARGUMENT。
+  /// A missing `url` key should return INVALID_ARGUMENT.
   func testLaunch_missingURL_returnsInvalidArgument() {
     expectLaunchInvalidArgument(arguments: ["other": "value"])
   }
 
-  /// url 不是字符串时应返回 INVALID_ARGUMENT。
+  /// A non-string `url` value should return INVALID_ARGUMENT.
   func testLaunch_urlNotString_returnsInvalidArgument() {
     expectLaunchInvalidArgument(arguments: ["url": 123])
   }
 
-  /// url 为无法解析的非法字符串（host 含空格）时应返回 INVALID_ARGUMENT。
+  /// An unparseable URL string (a host containing a space) should return INVALID_ARGUMENT.
   ///
-  /// 注意 iOS 17 起 URL(string:) 会自动百分号编码路径中的空格，
-  /// 因此用 host 含空格的字符串作为无法解析的非法输入。
+  /// Starting with iOS 17, `URL(string:)` automatically percent-encodes spaces
+  /// in the path. This test therefore uses a host containing a space as invalid input.
   func testLaunch_invalidURLString_returnsInvalidArgument() {
     expectLaunchInvalidArgument(arguments: ["url": "http://exam ple.com"])
   }
 
-  /// 校验 launch 参数非法时统一返回 code 为 INVALID_ARGUMENT 的 FlutterError。
+  /// Verifies that invalid launch arguments return a FlutterError with code INVALID_ARGUMENT.
   private func expectLaunchInvalidArgument(
     arguments: Any?,
     file: StaticString = #filePath,
@@ -71,12 +66,13 @@ class RunnerTests: XCTestCase {
     waitForExpectations(timeout: 1)
   }
 
-  // MARK: - launch 正常调用
+  // MARK: - Successful launch calls
 
-  /// url 合法时应通过 UIApplication 发起跳转，并以 Bool 形式回调结果。
+  /// A valid URL should launch through UIApplication and return a Bool result.
   ///
-  /// 模拟器无 App Store，`itms-apps` 链接会以 false 结束；真机上可能为 true，
-  /// 因此这里仅断言回调值为 Bool，不对具体取值做环境相关的判断。
+  /// The simulator does not provide the App Store, so an `itms-apps` link may
+  /// return `false`; the result may be `true` on a physical device. This test
+  /// therefore verifies only the result type, not its environment-dependent value.
   func testLaunch_validURL_callbacksWithBoolean() {
     let plugin = UpgradeUtilPlugin()
     let call = FlutterMethodCall(
