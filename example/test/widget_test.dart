@@ -7,55 +7,52 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   const MethodChannel channel = MethodChannel('upgrade_util');
+  const String targetPackage = 'com.tencent.mm';
 
-  /// Records every call sent through the channel.
-  final List<MethodCall> log = <MethodCall>[];
-
-  setUp(() {
-    log.clear();
+  /// Installs a mock channel handler that records calls into [log].
+  void mockChannel(List<MethodCall> log, {Object? result = true}) {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
       MethodCall methodCall,
     ) async {
       log.add(methodCall);
-      return true;
+      return result;
     });
-  });
+  }
 
   tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
   });
 
-  testWidgets('renders the launch buttons and the initial message', (WidgetTester tester) async {
+  testWidgets('renders the initial message and the Android-visible actions', (WidgetTester tester) async {
+    mockChannel(<MethodCall>[]);
+
     await tester.pumpWidget(const MyApp());
 
     expect(find.text('详情页'), findsOneWidget);
     expect(find.text('写评论'), findsOneWidget);
-    // The review list is shown only on iOS, and the test host is not iOS.
+    // The review-list action is iOS-only, and the Dart VM test host is not iOS.
     expect(find.text('评论列表页'), findsNothing);
   });
 
-  testWidgets('tapping detail launches the market detail page and shows the result', (WidgetTester tester) async {
-    await tester.pumpWidget(const MyApp());
+  testWidgets('tapping detail forwards the WeChat package and shows success', (WidgetTester tester) async {
+    final List<MethodCall> log = <MethodCall>[];
+    mockChannel(log);
 
+    await tester.pumpWidget(const MyApp());
     await tester.tap(find.text('详情页'));
     await tester.pump();
 
     expect(log, hasLength(1));
     expect(log.single.method, 'launchDetail');
-    expect(log.single.arguments, <String, String?>{'packageName': 'com.tencent.mm'});
+    expect(log.single.arguments, <String, String?>{'packageName': targetPackage});
     expect(find.text('已打开微信详情页'), findsOneWidget);
   });
 
-  testWidgets('tapping review shows a failure message when the page cannot be opened', (WidgetTester tester) async {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-      MethodCall methodCall,
-    ) async {
-      log.add(methodCall);
-      return false;
-    });
+  testWidgets('tapping review shows a failure message when the launch returns false', (WidgetTester tester) async {
+    final List<MethodCall> log = <MethodCall>[];
+    mockChannel(log, result: false);
 
     await tester.pumpWidget(const MyApp());
-
     await tester.tap(find.text('写评论'));
     await tester.pump();
 

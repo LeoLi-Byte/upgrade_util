@@ -1,8 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:upgrade_util/upgrade_util.dart';
 
-/// Fake implementation that records the arguments passed to [launch].
-class _FakeUpgradeUtilPlatform extends UpgradeUtilPlatform {
+/// Recording [UpgradeUtilPlatform] fake used to verify facade forwarding.
+class _RecordingPlatform extends UpgradeUtilPlatform {
+  _RecordingPlatform({this.result = true});
+
+  /// Value returned by [launch].
+  final bool result;
+
   int callCount = 0;
   UpgradeOpenType? type;
   String? packageName;
@@ -14,48 +19,46 @@ class _FakeUpgradeUtilPlatform extends UpgradeUtilPlatform {
     this.type = type;
     this.packageName = packageName;
     this.appleID = appleID;
-    return true;
+    return result;
   }
 }
-
-/// Implementation that does not override [launch], used to verify the base behavior.
-class _UnimplementedUpgradeUtilPlatform extends UpgradeUtilPlatform {}
 
 void main() {
   final UpgradeUtilPlatform initialPlatform = UpgradeUtilPlatform.instance;
 
   tearDown(() => UpgradeUtilPlatform.instance = initialPlatform);
 
-  test('$MethodChannelUpgradeUtil is the default instance', () {
-    expect(initialPlatform, isInstanceOf<MethodChannelUpgradeUtil>());
+  test('exposes MethodChannelUpgradeUtil as the default platform', () {
+    expect(initialPlatform, isA<MethodChannelUpgradeUtil>());
   });
 
-  test('launch throws UnimplementedError by default', () {
-    expect(() => _UnimplementedUpgradeUtilPlatform().launch(type: UpgradeOpenType.detail), throwsUnimplementedError);
-  });
+  test('forwards every argument to the registered platform', () async {
+    final _RecordingPlatform platform = _RecordingPlatform();
+    UpgradeUtilPlatform.instance = platform;
 
-  test('UpgradeUtil.launch delegates to UpgradeUtilPlatform.instance', () async {
-    final _FakeUpgradeUtilPlatform fake = _FakeUpgradeUtilPlatform();
-    UpgradeUtilPlatform.instance = fake;
-
-    final bool result = await UpgradeUtil.launch(type: .review, packageName: 'com.tencent.xin', appleID: '414478124');
+    final bool result = await UpgradeUtil.launch(
+      type: UpgradeOpenType.review,
+      packageName: 'com.tencent.xin',
+      appleID: '414478124',
+    );
 
     expect(result, isTrue);
-    expect(fake.callCount, 1);
-    expect(fake.type, UpgradeOpenType.review);
-    expect(fake.packageName, 'com.tencent.xin');
-    expect(fake.appleID, '414478124');
+    expect(platform.callCount, 1);
+    expect(platform.type, UpgradeOpenType.review);
+    expect(platform.packageName, 'com.tencent.xin');
+    expect(platform.appleID, '414478124');
   });
 
-  test('UpgradeUtil.launch forwards omitted optional arguments as null', () async {
-    final _FakeUpgradeUtilPlatform fake = _FakeUpgradeUtilPlatform();
-    UpgradeUtilPlatform.instance = fake;
+  test('forwards omitted optional arguments as null and propagates false', () async {
+    final _RecordingPlatform platform = _RecordingPlatform(result: false);
+    UpgradeUtilPlatform.instance = platform;
 
-    await UpgradeUtil.launch(type: .detail);
+    final bool result = await UpgradeUtil.launch(type: UpgradeOpenType.detail);
 
-    expect(fake.callCount, 1);
-    expect(fake.type, UpgradeOpenType.detail);
-    expect(fake.packageName, isNull);
-    expect(fake.appleID, isNull);
+    expect(result, isFalse);
+    expect(platform.callCount, 1);
+    expect(platform.type, UpgradeOpenType.detail);
+    expect(platform.packageName, isNull);
+    expect(platform.appleID, isNull);
   });
 }

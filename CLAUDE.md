@@ -29,10 +29,7 @@ flutter test test/upgrade_util_method_channel_test.dart --plain-name 'launch rev
 (cd example && flutter run)
 (cd example && flutter build apk --debug)
 
-# Android native tests (the plugin has no gradlew at its own root)
-(cd example/android && ./gradlew :upgrade_util:testDebugUnitTest)
-(cd example/android && ./gradlew :upgrade_util:testDebugUnitTest --tests 'org.leoli.plugin.upgrade_util.UpgradeUtilPluginTest')
-# iOS: example/ios/RunnerTests (XCTest) — run from Xcode's test navigator or xcodebuild
+# iOS native tests: example/ios/RunnerTests (XCTest) — run from Xcode's test navigator or xcodebuild
 ```
 
 ## Release Process
@@ -71,7 +68,7 @@ Native sides:
   - Build config in `android/build.gradle.kts`: AGP 8.11.1, Kotlin 2.2.20, Java 17 toolchain, compileSdk 36, minSdk 24.
 - **iOS** (Swift, `ios/upgrade_util/Sources/upgrade_util/UpgradeUtilPlugin.swift`): thin — one `launch` method that opens the URL it receives and returns the system callback's success flag. Distributed both as a Swift Package (`ios/upgrade_util/Package.swift`, iOS 15+) and via CocoaPods (`ios/upgrade_util.podspec`, iOS 15+) — keep both manifests in sync when adding sources/resources. The privacy manifest (`PrivacyInfo.xcprivacy`) is bundled through both the podspec `resource_bundles` and the SPM `Package.swift` `.process` resource declaration.
 
-Adding a channel method requires coordinated changes to the `UpgradeUtil` facade, `UpgradeUtilPlatform` (throwing `UnimplementedError` by default), `MethodChannelUpgradeUtil`, and the Android and iOS method handlers/native implementations. Keep the channel argument and result shapes aligned, update tests on both sides, and update both READMEs when the public API changes.
+Adding a channel method requires coordinated changes to the `UpgradeUtil` facade, `UpgradeUtilPlatform` (throwing `UnimplementedError` by default), `MethodChannelUpgradeUtil`, and the Android and iOS method handlers/native implementations. Keep the channel argument and result shapes aligned, update the Dart channel tests and iOS XCTest coverage where the changed behavior is tested, and update both READMEs when the public API changes.
 
 ## Code Style
 

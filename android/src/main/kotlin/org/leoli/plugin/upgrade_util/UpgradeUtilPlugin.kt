@@ -30,8 +30,10 @@ class UpgradeUtilPlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
      * is cached for both [launchDetail] and [launchReview].
      *
      * Initialization is intentionally lazy so installed packages are not queried
-     * until the user initiates a launch. This avoids unnecessary access to
-     * installed-app information.
+     * until the user initiates a launch. In the intended integration, this action
+     * happens after the host app's privacy-policy consent flow, so detection does
+     * not access installed-app information during startup and reduces app-store
+     * privacy-review risk.
      */
     private val installedMarketPackage: String? by lazy {
         AppMarkets.findFirstInstalledPackage(context)

@@ -68,6 +68,9 @@ object AppMarkets {
      * Meizu template is the caller's package name (`source_apkname`). Other
      * templates have only one placeholder, so applying both replacements to
      * every template avoids a Meizu-specific branch.
+     *
+     * The vivo URI uses the app store's self-update protocol. It omits
+     * `th_update_delay`, so the store starts the update immediately after opening.
      */
     fun buildDetailLink(context: Context, marketPackage: String?, targetPackage: String): String {
         val template = when (marketPackage) {
@@ -86,6 +89,9 @@ object AppMarkets {
      * Returns null when no review deep link is available, allowing the caller
      * to fall back to the detail page. Honor supports `market://comment` from
      * [HONOR_COMMENT_MIN_VERSION_CODE] onward.
+     *
+     * The vivo URI reuses the self-update detail protocol with
+     * `th_name=need_comment` to request the comment flow.
      */
     fun buildReviewLink(context: Context, marketPackage: String?, targetPackage: String): String? {
         val template = when (marketPackage) {
