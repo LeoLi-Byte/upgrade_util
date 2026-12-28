@@ -4,7 +4,7 @@
 #
 Pod::Spec.new do |s|
   s.name             = 'upgrade_util'
-  s.version          = '4.0.2'
+  s.version          = '4.0.3'
   s.summary          = 'An in-app update plugin that supports redirecting to app stores for updates, previewing reviews, and writing reviews.'
   s.description      = <<-DESC
 An in-app update plugin that supports redirecting to app stores for updates, previewing reviews, and writing reviews.
