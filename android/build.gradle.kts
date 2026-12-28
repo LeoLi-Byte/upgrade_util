@@ -1,5 +1,5 @@
 group = "org.leoli.plugin.upgrade_util"
-version = "1.0-SNAPSHOT"
+version = "4.0.2"
 
 buildscript {
     val kotlinVersion = "2.2.20"
