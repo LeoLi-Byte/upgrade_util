@@ -1,0 +1,9 @@
+# 不发布到 pub.dev 的文件
+CLAUDE.md
+
+# 本地 IDE 与构建文件
+*.iml
+*.ipr
+*.iws
+local.properties
+build/

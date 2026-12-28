@@ -22,7 +22,7 @@ class MethodChannelUpgradeUtil extends UpgradeUtilPlatform {
   ///
   /// [UpgradeOpenType.detail] 与 [UpgradeOpenType.review] 分别映射为原生方法
   /// `launchDetail` 与 `launchReview`；[UpgradeOpenType.reviews] 仅 iOS 支持
-  Future<bool> _launchOnAndroid({required UpgradeOpenType type, String? packageName}) async {
+  Future<bool> _launchOnAndroid({required UpgradeOpenType type, String? packageName}) {
     final String method = switch (type) {
       .detail => 'launchDetail',
       .reviews => throw UnsupportedError(
@@ -37,7 +37,7 @@ class MethodChannelUpgradeUtil extends UpgradeUtilPlatform {
   /// iOS 端：根据 [type] 拼接 App Store 链接，并通过原生通道打开
   ///
   /// [id] 为 App 的 Apple ID，可在 App Store Connect 的「App 信息」中查看，iOS 端必传
-  Future<bool> _launchAppStore({required UpgradeOpenType type, String? id}) async {
+  Future<bool> _launchAppStore({required UpgradeOpenType type, String? id}) {
     if (id == null || id.isEmpty) throw ArgumentError.value(id, 'id', 'The Apple ID is required on iOS.');
 
     final String url = switch (type) {
@@ -49,7 +49,7 @@ class MethodChannelUpgradeUtil extends UpgradeUtilPlatform {
   }
 
   /// 通过通道调用原生 [method]；原生侧未返回结果时视为打开失败
-  Future<bool> _invoke(String method, Map<String, Object?> arguments) async {
-    return await methodChannel.invokeMethod<bool>(method, arguments) ?? false;
+  Future<bool> _invoke(String method, Map<String, Object?> arguments) {
+    return methodChannel.invokeMethod<bool>(method, arguments).then((bool? result) => result ?? false);
   }
 }

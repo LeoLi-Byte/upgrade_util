@@ -20,7 +20,7 @@ class UpgradeUtilPlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
 
     private lateinit var context: Context
 
-    /** 前台 Activity，唤起 [AppMarkets.requireActivityResult] 中的市场时必需；无前台界面时为 null。 */
+    /** 前台 Activity，唤起 [AppMarkets.startForResultPackages] 中的市场时必需；无前台界面时为 null。 */
     private var activity: Activity? = null
 
     /**
@@ -32,8 +32,8 @@ class UpgradeUtilPlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
      * 有意保持惰性：应用安装列表属个人信息，检测推迟到用户主动触发
      * 跳转时（此时必然已同意隐私政策），避免上架合规风险。
      */
-    private val installedMarket: String? by lazy {
-        AppMarkets.filterInstalled(context).firstOrNull()
+    private val installedMarketPackage: String? by lazy {
+        AppMarkets.findFirstInstalledPackage(context)
     }
 
     override fun onAttachedToEngine(flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
@@ -57,7 +57,7 @@ class UpgradeUtilPlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
      * 未检测到市场或市场无品牌协议时，使用 `market://` 通用协议。
      */
     private fun launchDetail(call: MethodCall, result: Result) {
-        result.success(openDetail(installedMarket, targetPkg(call)))
+        result.success(openDetail(installedMarketPackage, getTargetPackage(call)))
     }
 
     /**
@@ -67,20 +67,20 @@ class UpgradeUtilPlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
      * 市场无评论深链或深链打开失败时，回退至应用详情页。
      */
     private fun launchReview(call: MethodCall, result: Result) {
-        val market = installedMarket
-        val pkg = targetPkg(call)
-        val url = AppMarkets.reviewLink(context, market, pkg)
-        val opened = url != null && openUrl(url, market)
-        result.success(opened || openDetail(market, pkg))
+        val marketPackage = installedMarketPackage
+        val targetPackage = getTargetPackage(call)
+        val uri = AppMarkets.buildReviewLink(context, marketPackage, targetPackage)
+        val opened = uri != null && openUri(uri, marketPackage)
+        result.success(opened || openDetail(marketPackage, targetPackage))
     }
 
-    /** 打开 [market] 中 [pkg] 的详情页。 */
-    private fun openDetail(market: String?, pkg: String): Boolean {
-        return openUrl(AppMarkets.detailLink(context, market, pkg), market)
+    /** 打开 [marketPackage] 中 [targetPackage] 的详情页。 */
+    private fun openDetail(marketPackage: String?, targetPackage: String): Boolean {
+        return openUri(AppMarkets.buildDetailLink(context, marketPackage, targetPackage), marketPackage)
     }
 
     /** 本次跳转的目标应用包名，缺省为本应用。 */
-    private fun targetPkg(call: MethodCall): String {
+    private fun getTargetPackage(call: MethodCall): String {
         return call.argument<String>("packageName") ?: context.packageName
     }
 
@@ -89,22 +89,22 @@ class UpgradeUtilPlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
      *
      * 唤起前先以 [canLaunch] 探测链接是否可被处理，不可处理时直接返回 false。
      *
-     * [AppMarkets.requireActivityResult] 中的市场（OPPO 系）对隐式唤起有限制，
+     * [AppMarkets.startForResultPackages] 中的市场（OPPO 系）对隐式唤起有限制，
      * 需借助前台 Activity 以 `startActivityForResult` 打开，否则静默失败；
      * 无前台 Activity 时退化为普通唤起。
      *
-     * @param url 目标链接。
-     * @param targetPackage 显式指定的目标包名（厂商应用市场），null 时由系统分发。
+     * @param uri 目标链接。
+     * @param marketPackage 显式指定的厂商市场包名，null 时由系统分发。
      * @return 是否成功发起跳转，不含用户在市场内的后续操作。
      */
-    private fun openUrl(url: String, targetPackage: String? = null): Boolean {
+    private fun openUri(uri: String, marketPackage: String?): Boolean {
         return try {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(targetPackage)
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri)).setPackage(marketPackage)
             if (!canLaunch(intent)) {
                 return false
             }
             val foreground = activity
-            if (targetPackage in AppMarkets.requireActivityResult && foreground != null) {
+            if (marketPackage in AppMarkets.startForResultPackages && foreground != null) {
                 foreground.startActivityForResult(intent, REQUEST_CODE_MARKET)
             } else {
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

@@ -12,16 +12,24 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
+Run from the package root unless noted otherwise:
+
 ```bash
-flutter pub get                          # install dependencies
-flutter analyze                          # lint (strict ruleset, see analysis_options.yaml)
-flutter test                             # all Dart unit tests
+flutter pub get
+flutter analyze                          # strict lints; run after Dart changes
+dart format lib test                     # formatter page width is 120
+flutter test                             # all plugin Dart tests
 flutter test test/upgrade_util_test.dart # single test file
+flutter test test/upgrade_util_method_channel_test.dart --plain-name 'launch review'
 
-cd example && flutter run                # run example app on a connected device/emulator
+cd example && flutter test               # example widget tests
+cd example && flutter run                # run on a connected device/emulator
+cd example && flutter build apk --debug  # build the example Android app
 
-# Native unit tests
-cd example/android && ./gradlew testDebugUnitTest   # Android/Kotlin tests (JUnit, Mockito)
+# Android native tests (the plugin has no gradlew at its own root)
+cd example/android
+./gradlew :upgrade_util:testDebugUnitTest
+./gradlew :upgrade_util:testDebugUnitTest --tests 'org.leoli.plugin.upgrade_util.UpgradeUtilPluginTest'
 # iOS: example/ios/RunnerTests (XCTest) — run from Xcode's test navigator or xcodebuild
 ```
 
@@ -40,20 +48,22 @@ Standard Flutter plugin platform-interface pattern, organized as `part` files:
 
 **Method routing is asymmetric per platform** — `MethodChannelUpgradeUtil.launch` branches on `defaultTargetPlatform`:
 
-- **Android**: maps the type to one of two native methods, `launchDetail` or `launchReview` (`reviews` throws `UnsupportedError` before any channel call).
-- **iOS**: builds the `itms-apps://` URL in Dart (detail / reviews / write-review) and calls the single native method `launch` with that URL. The Apple ID is validated in Dart; the native side only opens the URL.
+- **Android**: maps the type to one of two native methods, `launchDetail` or `launchReview` (`reviews` throws `UnsupportedError` before any channel call). A null `packageName` is resolved natively to the host app's package. `review` tries the market's review URI and falls back to `launchDetail` when no review URI exists or opening it fails.
+- **iOS**: builds the `itms-apps://` URL in Dart (detail / reviews / write-review) and calls the single native method `launch` with that URL. A missing or empty `appleID` throws `ArgumentError`; the native side pre-checks `canOpenURL`, opens the URL, and returns the system callback's success flag.
+- Other platforms throw `UnsupportedError`. Errors from the async-facing `launch` API are delivered through its `Future`.
 
 Native sides:
 
 - **Android** (Kotlin, `android/src/main/kotlin/org/leoli/plugin/upgrade_util/`):
   - `UpgradeUtilPlugin.kt` — method dispatch, Activity lifecycle, Intent launching.
-  - `AppMarkets.kt` — registry of vendor app markets (Huawei, Honor, Xiaomi, OPPO ×2, vivo, Meizu, Samsung): package names, per-market detail-page and review deep-link templates, and install detection. `all` is ordered — the first installed market wins. Constraints baked in here:
-    - The detected installed market is cached in a `lazy` property on purpose: installed-app lists are personal data, so detection is deferred until the user triggers a jump (privacy-compliance requirement for store review).
-    - OPPO markets silently fail on implicit intents — they must be launched via `startActivityForResult` (see `requireActivityResult`).
-    - Honor's `market://comment` review link requires a minimum market versionCode (`HONOR_COMMENT_MIN_VERSION`).
+  - `AppMarkets.kt` — registry of vendor app markets (Huawei, Honor, Xiaomi, OPPO ×2, vivo, Meizu, Samsung): package names, per-market detail-page and review deep-link templates, and install detection. `allMarketPackages` is ordered — the first installed market wins. Constraints baked in here:
+    - `findFirstInstalledPackage` stops at the first match. The result is cached in a `lazy` property on purpose: installed-app lists are personal data, so detection is deferred until the user triggers a jump and uses per-package `getPackageInfo` rather than `getInstalledPackages` (privacy-compliance requirement for store review).
+    - OPPO markets silently fail on implicit intents — they must be launched via `startActivityForResult` (see `startForResultPackages`).
+    - Honor's `market://comment` review link requires a minimum market versionCode (`HONOR_COMMENT_MIN_VERSION_CODE`).
+    - `openUri` calls `resolveActivity` before launching and treats the emulator's `com.android.fallback` component as no handler. The manifest's package `<queries>` make known markets visible; the generic `market` intent query is also required for unlisted markets during this preflight.
     - Adding a market means adding its package name to **both** `AppMarkets` and the `<queries>` block in `android/src/main/AndroidManifest.xml` (Android 11+ package visibility), or install detection will never see it.
   - Build config in `android/build.gradle.kts`: AGP 8.11.1, Kotlin 2.2.20, Java 17 toolchain, compileSdk 36, minSdk 24.
-- **iOS** (Swift, `ios/upgrade_util/Sources/upgrade_util/UpgradeUtilPlugin.swift`): thin — one `launch` method that opens the URL it receives and returns the system callback's success flag. Distributed both as a Swift Package (`ios/upgrade_util/Package.swift`, iOS 15+) and via CocoaPods (`ios/upgrade_util.podspec`, iOS 13+) — keep both manifests in sync when adding sources/resources. The privacy manifest (`PrivacyInfo.xcprivacy`) is bundled through the podspec `resource_bundles`; the SPM `Package.swift` has the corresponding `.process` line commented out — uncomment it if the manifest gains required-reason APIs.
+- **iOS** (Swift, `ios/upgrade_util/Sources/upgrade_util/UpgradeUtilPlugin.swift`): thin — one `launch` method that opens the URL it receives and returns the system callback's success flag. Distributed both as a Swift Package (`ios/upgrade_util/Package.swift`, iOS 15+) and via CocoaPods (`ios/upgrade_util.podspec`, iOS 15+) — keep both manifests in sync when adding sources/resources. The privacy manifest (`PrivacyInfo.xcprivacy`) is bundled through both the podspec `resource_bundles` and the SPM `Package.swift` `.process` resource declaration.
 
 Adding a new plugin method requires touching five places: `UpgradeUtil` facade, `UpgradeUtilPlatform` (throwing `UnimplementedError` default), `MethodChannelUpgradeUtil`, and both native `handle`/`onMethodCall` switch statements.
 
