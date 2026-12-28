@@ -1,3 +1,9 @@
+## 4.0.3
+
+* Maintenance: translate code and configuration comments to English and remove redundant Flutter template configuration.
+* Example: share the root analyzer configuration and migrate the Android Kotlin `jvmTarget` setting to the current compiler DSL.
+* Packaging: align the Android and iOS native package versions with the plugin release version.
+
 ## 4.0.2
 
 * Android: declare the generic `market` intent in `<queries>`, fixing preflight detection for unlisted app markets such as Google Play on Android 11+.
