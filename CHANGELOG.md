@@ -1,3 +1,10 @@
+## 4.0.2
+
+* Android: declare the generic `market` intent in `<queries>`, fixing preflight detection for unlisted app markets such as Google Play on Android 11+.
+* Android: stop installed-market detection at the first matching package and simplify market link construction, reducing unnecessary package-manager queries.
+* iOS: bundle `PrivacyInfo.xcprivacy` through Swift Package Manager, matching CocoaPods.
+* Packaging: add `.pubignore` to exclude repository guidance and local IDE/build files from published packages.
+
 ## 4.0.1
 
 * Both platforms: check whether the target link can be handled before launching (`resolveActivity` on Android, `canOpenURL` on iOS); `launch` now returns `false` without attempting a jump when no handler exists.

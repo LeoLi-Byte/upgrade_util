@@ -91,11 +91,11 @@ the jump and does not include the user's subsequent actions in the market.
 
 ### `launch` parameters
 
-| Name          | Type              | Default  | Description                                                                                              |
-|---------------|-------------------|----------|----------------------------------------------------------------------------------------------------------|
-| `type`        | `UpgradeOpenType` | required | Target page type.                                                                                        |
-| `packageName` | `String?`         | `null`   | Target app package name. **Android only**; defaults to the host app's package name. Ignored on iOS.      |
-| `appleID`     | `String?`         | `null`   | The app's Apple ID. **Required on iOS** (an `ArgumentError` is thrown when missing). Ignored on Android. |
+| Name          | Type              | Default  | Description                                                                                                       |
+|---------------|-------------------|----------|-------------------------------------------------------------------------------------------------------------------|
+| `type`        | `UpgradeOpenType` | required | Target page type.                                                                                                 |
+| `packageName` | `String?`         | `null`   | Target app package name. **Android only**; defaults to the host app's package name. Ignored on iOS.               |
+| `appleID`     | `String?`         | `null`   | The app's Apple ID. **Required on iOS** (an `ArgumentError` is thrown when missing or empty). Ignored on Android. |
 
 ### `UpgradeOpenType`
 
